@@ -1383,9 +1383,9 @@ function dragEndBody(e) {
 
     const target = getSlotUnderCursor(e.clientX, e.clientY);
 
-    // OUT OF THE INVENTORY (Config.InventoryDragOutDrops): let go of a pocket's item outside every panel, and it is
+    // OUT OF THE INVENTORY (Config.InventoryDragOutDrops): let go of a pocket's item outside the inventory, and it is
     // dropped from the hand. Lua refuses it when the gesture is off, and the item stays where it was.
-    if (!target && !shop.open && isPocketGrid(dragSourceSlot.dataset.container) && outsidePanels(e.clientX, e.clientY)) {
+    if (!target && !shop.open && isPocketGrid(dragSourceSlot.dataset.container) && outsideInventory(e.clientX, e.clientY)) {
         dropOut({ container: dragSourceSlot.dataset.container, slot: parseInt(dragSourceSlot.dataset.slot) })
             .then((r) => { if (!r.ok && r.reason) uiNotify({ text: r.reason, type: 'error', duration: 3000 }); });
         cancelDrag();
@@ -1907,10 +1907,11 @@ function dragEndBody(e) {
     if (invHotbarHooks) invHotbarHooks.syncHotbar();
 }
 
-/** Is (x, y) on none of the inventory's panels (the game shows there)? */
-function outsidePanels(x, y) {
+/** Is (x, y) outside the inventory? The gaps between its columns and panels are inside: a release that just misses a
+ *  panel drops nothing. */
+function outsideInventory(x, y) {
     const el = hitAt(x, y);
-    return !(el && el.closest('.inv-panel, .inv-accessory-panel, #inv-context-menu, .inv-tooltip'));
+    return !(el && el.closest('.inv-wrapper, #inv-context-menu, .inv-tooltip'));
 }
 
 function cancelDrag() {

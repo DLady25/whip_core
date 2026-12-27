@@ -133,12 +133,12 @@ redraw();
 ## Gestures on the world: onto the character, out of the inventory
 
 Two gestures whip's own inventory has, that a custom UI gets by calling the same things. They are extras: clicking
-Use, the use keys, a drag onto Nearby and shift-click work as before. Each can be switched off:
+Use, the use keys, a drag onto Nearby and shift-click always work. Each can be switched off:
 
 | Setting (config.lua, also on `/whip` → Config) | Default | Off |
 | --- | --- | --- |
 | `InventoryDragToBody` | `true` | No ring |
-| `InventoryDragOutDrops` | `true` | Letting go outside the panels does nothing |
+| `InventoryDragOutDrops` | `true` | Letting go outside the inventory does nothing |
 | `InventoryDragOutInVehicle` | `true` | The same, but only from inside a vehicle |
 | `InventoryDragOutAnimated` | `true` | No put-down / toss: it lands on a clear spot at once |
 
@@ -161,7 +161,7 @@ its own gestures.
 
 - **Out of the inventory** (`Config.InventoryDragOutDrops`). Letting go of a pockets item where none of your panels
   are (the game shows there) is `actions.dropOut(at)`. You decide what counts as outside; whip's own counts anything
-  that is not a panel, the accessory strip, a menu or a tooltip.
+  off its whole layout, menus and tooltips: the gaps between its panels are inside, so a near miss drops nothing.
 
 ```js
 // at the release of a drag of `from`

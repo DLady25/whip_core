@@ -7,7 +7,7 @@
 --   * ON YOUR CHARACTER (Config.InventoryDragToBody). While an item from the pockets is dragged, the page draws a ring
 --     over the player's own character in the world, wherever they are on screen; letting go on it uses or equips the
 --     item. The ring's place is the chest, projected here every frame while the drag lasts (bodyTrack).
---   * OUT OF THE INVENTORY (Config.InventoryDragOutDrops). Letting go outside every panel drops the stack, from the
+--   * OUT OF THE INVENTORY (Config.InventoryDragOutDrops). Letting go outside it drops the stack, from the
 --     hand (dropByHand): on foot the player bends down and puts it down; in a vehicle they wind the window down and toss
 --     it out on their seat's side, moving or not, and it falls with the vehicle's speed. Either way the item is a real
 --     object in the player's hand that falls with physics where the hand lets go, the path of a thrown item
@@ -15,7 +15,7 @@
 --     where the object comes to rest. Where no animation fits (swimming, falling, already dropping), it is a plain drop
 --     on a clear spot (DropToGround, client/ground.lua).
 --
--- BOTH ARE EXTRAS. Clicking (Use), the use keys, a drag onto Nearby and shift-click all work as before, whatever is
+-- BOTH ARE EXTRAS. Clicking (Use), the use keys, a drag onto Nearby and shift-click always work, whatever is
 -- set here. Each gesture can be switched off in config.lua (InventoryDragToBody, InventoryDragOutDrops, and for the
 -- drop InventoryDragOutInVehicle / InventoryDragOutAnimated), and for a while by a script (BlockInventoryGesture):
 -- a cell, handcuffs, a no-littering zone.
@@ -91,20 +91,18 @@ RegisterNUICallback('bodyTrack', function(data, cb)
     bodyRun = bodyRun + 1
     if not on then return end
     local mine = bodyRun
-    CreateThread(function()
-        local lastX, lastY = -1.0, -1.0
-        while mine == bodyRun and Inventory.isOpen() do
-            -- Blocked mid-drag: the ring goes.
-            if not gestureAllowed('body') then SendNUIMessage({ action = 'bodyPoint', hidden = true }) break end
-            local x, y = bodyPoint()
-            -- Only a move the page can see: a still player sends nothing.
-            if math.abs(x - lastX) > 0.0005 or math.abs(y - lastY) > 0.0005 then
-                lastX, lastY = x, y
-                SendNUIMessage({ action = 'bodyPoint', x = x, y = y })
-            end
-            Wait(0)
+    local lastX, lastY = -1.0, -1.0
+    while mine == bodyRun and Inventory.isOpen() do
+        -- Blocked mid-drag: the ring goes.
+        if not gestureAllowed('body') then SendNUIMessage({ action = 'bodyPoint', hidden = true }) break end
+        local x, y = bodyPoint()
+        -- Only a move the page can see: a still player sends nothing.
+        if math.abs(x - lastX) > 0.0005 or math.abs(y - lastY) > 0.0005 then
+            lastX, lastY = x, y
+            SendNUIMessage({ action = 'bodyPoint', x = x, y = y })
         end
-    end)
+        Wait(0)
+    end
 end)
 
 -- ---- Out of the inventory: a drop from the hand ----
@@ -248,7 +246,7 @@ local function track(obj, data, visual)
     local t = {}
     pending[netId] = t
     TriggerServerEvent('whip_core:server:throwStarted', netId)
-    TriggerServerEvent('whip_core:server:throwLaunched', data.container, data.slot, data.amount, netId)
+    TriggerServerEvent('whip_core:server:throwLaunched', data.container, data.slot, data.amount, netId, true)   -- dropped
     local started, stillSince = GetGameTimer(), nil
     while true do
         Wait(0)
@@ -293,7 +291,7 @@ local function perform(ped, anim, model, data, vehicle)
     if not obj or obj == 0 then
         -- No object: it lands at the feet, as a throw's fallback does.
         TriggerServerEvent('whip_core:server:throwItemLanded', data.container, data.slot, data.amount,
-            c.x, c.y, c.z - 0.5, GetEntityHeading(ped))
+            c.x, c.y, c.z - 0.5, GetEntityHeading(ped), 0.0, 0.0, false, true)   -- not posed, dropped
         return
     end
     SetEntityCollision(obj, false, false)
@@ -327,7 +325,7 @@ local function perform(ped, anim, model, data, vehicle)
     RemoveAnimDict(anim.dict)
 end
 
--- { container, slot, amount, item }: a stack from the pockets, let go outside every panel. Answers { ok }, or
+-- { container, slot, amount, item }: a stack from the pockets, let go outside the inventory. Answers { ok }, or
 -- { ok = false, reason? } when the gesture is off here (the page leaves the item where it was and shows the reason).
 RegisterNUICallback('dropByHand', function(data, cb)
     data = type(data) == 'table' and data or {}
@@ -351,15 +349,13 @@ RegisterNUICallback('dropByHand', function(data, cb)
         return DropToGround(data.container, slot, amount)
     end
     dropping = true
-    CreateThread(function()
-        local model = GetHashKey(Inventory.itemPropModel(data.item))
-        if not loadAnim(anim.dict, model) then
-            dropping = false
-            return DropToGround(data.container, slot, amount)
-        end
-        if vehicle ~= 0 and anim.seat >= -1 and anim.seat <= 2 then RollDownWindow(vehicle, anim.seat + 1) end
-        local ok, err = pcall(perform, ped, anim, model, { container = data.container, slot = slot, amount = amount }, vehicle)
-        if not ok then print(('[whip_core:inv] a drop by hand failed: %s'):format(tostring(err))) end
+    local model = GetHashKey(Inventory.itemPropModel(data.item))
+    if not loadAnim(anim.dict, model) then
         dropping = false
-    end)
+        return DropToGround(data.container, slot, amount)
+    end
+    if vehicle ~= 0 and anim.seat >= -1 and anim.seat <= 2 then RollDownWindow(vehicle, anim.seat + 1) end
+    local ok, err = pcall(perform, ped, anim, model, { container = data.container, slot = slot, amount = amount }, vehicle)
+    if not ok then print(('[whip_core:inv] a drop by hand failed: %s'):format(tostring(err))) end
+    dropping = false
 end)

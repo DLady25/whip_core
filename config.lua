@@ -1430,7 +1430,7 @@ Config.ItemNotices = { enabled = true, removed = true }
 -- in the world; letting go on it uses the item, or equips it (into the accessory strip when it fits there; a weapon
 -- is drawn and clothing worn by their own use).
 Config.InventoryDragToBody   = true
--- Drag out to drop: letting go of an item outside every panel drops the stack, from the hand. On foot the player puts
+-- Drag out to drop: letting go of an item outside the inventory drops the stack, from the hand. On foot the player puts
 -- it down; in a vehicle they toss it out of their window, moving or not. It falls with physics and lies where it stops.
 Config.InventoryDragOutDrops = true
 Config.InventoryDragOutInVehicle = true   -- false: not from inside a vehicle (on foot only)

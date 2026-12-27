@@ -98,8 +98,9 @@ export function active() {
 }
 
 NuiRouter.register('bodyPoint', (d) => {
-    if (!live || !d) return;
+    if (!d) return;
     if (d.hidden) { live = false; setHot(false); if (el) el.hidden = true; return; }   // blocked mid-drag
+    // Kept even before begin's answer: the first frame can beat it, and a still character sends no second one.
     point = { x: Number(d.x) * window.innerWidth, y: Number(d.y) * window.innerHeight };
     place();
 });
